@@ -481,10 +481,10 @@ body {
 .pillar-card h3 { color: var(--logo-blue-dark); margin-bottom: 10px; }
 
 /* =========================================
-   STYLE GALERI VERTIKAL & PENCARIAN
+   GALERI TICKER, PENCARIAN & FILTER
 ========================================= */
-.gallery-search-box {
-    max-width: 500px;
+.gallery-controls {
+    max-width: 650px;
     margin: 0 auto 30px;
 }
 
@@ -492,18 +492,18 @@ body {
     position: relative;
     display: flex;
     align-items: center;
+    margin-bottom: 20px;
 }
 
 .search-input-wrapper i {
     position: absolute;
-    left: 16px;
-    color: var(--logo-blue);
-    font-size: 1rem;
+    left: 20px;
+    color: var(--text-muted);
 }
 
 .search-input-wrapper input {
     width: 100%;
-    padding: 12px 16px 12px 45px;
+    padding: 14px 16px 14px 50px;
     border-radius: 50px;
     border: 1.5px solid var(--sky-200);
     background: var(--white);
@@ -517,77 +517,129 @@ body {
     border-color: var(--logo-blue);
 }
 
-/* Container Slider Vertikal (Menampilkan Tumpukan Foto) */
-.vertical-slider-container {
-    max-width: 600px;
-    height: 420px;
-    margin: 0 auto;
-    overflow-y: hidden;
-    position: relative;
-    padding: 10px;
-}
-
-.vertical-slider-track {
+.filter-buttons {
     display: flex;
-    flex-direction: column;
-    gap: 15px;
-    transition: transform 0.5s ease-in-out;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
 }
 
-/* Kartu Foto dalam Slider */
-.vertical-slider-container .gallery-item {
-    height: 120px;
-    border-radius: 16px;
+.filter-btn {
+    padding: 10px 22px;
+    border-radius: 50px;
+    border: 1.5px solid var(--logo-blue);
+    background: var(--white);
+    color: var(--logo-blue);
+    font-weight: 600;
     cursor: pointer;
-    border: 2px solid var(--white);
-    box-shadow: var(--shadow-soft);
-    flex-shrink: 0;
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.3s, border-color 0.3s;
+    transition: all 0.3s;
 }
 
-.vertical-slider-container .gallery-item:hover {
-    border-color: var(--logo-gold);
-    transform: scale(1.02);
-}
-
-.vertical-slider-container .gallery-item img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.vertical-slider-container .gallery-overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgba(19, 78, 133, 0.9) 20%, transparent 90%);
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: 12px 20px;
+.filter-btn.active, .filter-btn:hover {
+    background: var(--logo-blue);
     color: var(--white);
 }
 
+/* Kontainer Ticker Vertikal */
+.gallery-ticker-container {
+    position: relative;
+    height: 520px;
+    overflow: hidden;
+    border-radius: 24px;
+    background: var(--sky-50);
+    border: 2px solid var(--sky-200);
+    box-shadow: var(--shadow-soft);
+}
+
+.gallery-track {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px;
+    animation: scrollUp 30s linear infinite;
+}
+
+/* Jeda animasi saat di-hover atau saat modal terbuka (.paused) */
+.gallery-ticker-container:hover .gallery-track,
+.gallery-track.paused {
+    animation-play-state: paused;
+}
+
+@keyframes scrollUp {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-50%); }
+}
+
+/* Kartu Ticker */
+.ticker-card {
+    background: var(--white);
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1.5px solid var(--sky-200);
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+    transition: transform 0.3s, border-color 0.3s;
+}
+
+.ticker-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--logo-blue);
+}
+
+.ticker-card img {
+    width: 100%;
+    height: 210px;
+    object-fit: cover;
+}
+
+.ticker-card-body {
+    padding: 18px;
+}
+
 .gallery-tag {
-    align-self: flex-start;
+    display: inline-block;
     background: var(--logo-gold);
     color: var(--logo-blue-dark);
     font-size: 0.72rem;
     font-weight: 800;
     padding: 4px 10px;
     border-radius: 20px;
-    margin-bottom: 4px;
+    margin-bottom: 8px;
 }
 
-.vertical-slider-container .gallery-overlay h4 {
-    font-size: 0.95rem;
-    margin-bottom: 2px;
+.ticker-card-body h4 {
+    font-size: 1.05rem;
+    color: var(--logo-blue-dark);
+    margin-bottom: 6px;
 }
 
-.vertical-slider-container .gallery-overlay p {
-    font-size: 0.8rem;
-    color: var(--sky-200);
+.ticker-card-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.like-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #ef4444;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.9rem;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.like-btn:hover {
+    background: #fee2e2;
+    transform: scale(1.05);
 }
 
 /* =========================================
@@ -908,9 +960,4 @@ input:checked + .slider:before { transform: translateX(24px); }
         top: 78px;
         left: 0;
         width: 100%;
-        background: var(--white);
-        padding: 20px;
-        border-bottom: 2px solid var(--logo-gold);
-    }
-    .nav-links.active { display: flex; }
-}
+        backgrou
