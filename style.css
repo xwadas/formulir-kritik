@@ -1294,4 +1294,71 @@ input:checked + .slider:before { transform: translateX(24px); }
         grid-template-columns: 1fr;
     }
     .about-logo-box { max-width: 240px; margin: 0 auto; }
-    .
+    .hero-content h1 { font-size: 2.2rem; }
+    
+    .menu-toggle { display: block !important; }
+    
+    .nav-links {
+        display: none;
+        flex-direction: column;
+        position: absolute;
+        top: 78px;
+        left: 0;
+        width: 100%;
+        background: rgba(243, 249, 254, 0.98);
+        padding: 20px 25px;
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+        border-bottom: 1.5px solid var(--sky-200);
+        gap: 15px;
+        text-align: center;
+    }
+
+    .nav-links.active {
+        display: flex !important;
+    }
+
+    .nav-links a {
+        padding: 8px 0;
+        width: 100%;
+        display: block;
+    }
+
+    .btn-nav {
+        display: inline-block;
+        width: auto !important;
+        margin: 0 auto;
+    }
+}
+
+@media (max-width: 600px) {
+    .gallery-controls {
+        margin-bottom: 24px;
+    }
+
+    .search-input-wrapper input {
+        padding: 12px 14px 12px 44px;
+        font-size: 0.9rem;
+    }
+
+    .filter-buttons {
+        gap: 6px;
+    }
+
+    .filter-btn {
+        padding: 7px 12px;
+        font-size: 0.78rem;
+    }
+
+    .gallery-ticker-container.grid-mode .gallery-track {
+        grid-template-columns: 1fr;
+    }
+
+    .game-question-text {
+        font-size: 1.65rem;
+    }
+
+    .keypad-btn {
+        padding: 12px 8px;
+        font-size: 1.05rem;
+    }
+}
