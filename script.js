@@ -476,6 +476,8 @@ let timeLeft = 30;
 let timerInterval = null;
 let currentAnswerNum = 0;
 let isAnswerLocked = false;
+let timeDeltaTimeout = null;
+let timerBadgeTimeout = null;
 
 const gameStartScreen = document.getElementById('gameStartScreen');
 const gamePlayArea = document.getElementById('gamePlayArea');
@@ -495,16 +497,34 @@ function renderTimeLeft() {
 }
 
 function triggerTimeDeltaAnim(deltaSeconds) {
+    const deltaClass = deltaSeconds > 0 ? 'plus' : 'minus';
+    const badgeClass = deltaSeconds > 0 ? 'time-plus' : 'time-minus';
+
     if (timeDeltaEl) {
+        clearTimeout(timeDeltaTimeout);
         timeDeltaEl.textContent = deltaSeconds > 0 ? `+${deltaSeconds}s` : `${deltaSeconds}s`;
-        timeDeltaEl.className = `game-time-delta ${deltaSeconds > 0 ? 'plus' : 'minus'}`;
-        void timeDeltaEl.offsetWidth;
+        timeDeltaEl.classList.remove('plus', 'minus');
+
+        requestAnimationFrame(() => {
+            timeDeltaEl.classList.add(deltaClass);
+        });
+
+        timeDeltaTimeout = setTimeout(() => {
+            timeDeltaEl.classList.remove('plus', 'minus');
+        }, 760);
     }
 
     if (gameTimerBadge) {
+        clearTimeout(timerBadgeTimeout);
         gameTimerBadge.classList.remove('time-plus', 'time-minus');
-        void gameTimerBadge.offsetWidth;
-        gameTimerBadge.classList.add(deltaSeconds > 0 ? 'time-plus' : 'time-minus');
+
+        requestAnimationFrame(() => {
+            gameTimerBadge.classList.add(badgeClass);
+        });
+
+        timerBadgeTimeout = setTimeout(() => {
+            gameTimerBadge.classList.remove('time-plus', 'time-minus');
+        }, 480);
     }
 }
 
