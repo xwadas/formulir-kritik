@@ -515,7 +515,7 @@ body {
 .section-header {
     text-align: center;
     max-width: 680px;
-    margin: 0 auto 50px;
+    margin: 0 auto 36px;
 }
 
 .section-subtitle {
@@ -722,7 +722,6 @@ body {
     100% { transform: translateY(-50%); }
 }
 
-/* Mode Grid Terbuka Tanpa Batas Kontainer */
 .gallery-ticker-container.grid-mode {
     height: auto !important;
     max-height: none !important;
@@ -814,8 +813,35 @@ body {
 }
 
 /* =========================================
-   MINI GAME SPEED MATH
+   MINI GAME (TABS, KANTIN & SPEED MATH)
 ========================================= */
+.game-mode-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+}
+
+.game-tab-btn {
+    padding: 10px 18px;
+    border-radius: 50px;
+    border: 1.5px solid var(--sky-200);
+    background: var(--sky-50);
+    color: var(--logo-blue-dark);
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.game-tab-btn.active {
+    background: var(--logo-blue);
+    color: var(--white);
+    border-color: var(--logo-blue);
+}
+
 .game-container {
     max-width: 750px;
     margin: 0 auto;
@@ -903,7 +929,8 @@ body {
 }
 
 .game-answer-input {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
     padding: 13px 16px;
     border-radius: 14px;
     border: 2px solid var(--sky-200);
@@ -941,6 +968,7 @@ body {
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .game-keypad-grid {
@@ -999,6 +1027,142 @@ body {
     border-color: #ef4444;
     color: #dc2626;
     animation: shakeSoft 0.45s ease;
+}
+
+/* Bantu Ibu Kantin */
+.kantin-customer-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.kantin-avatar {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    border-radius: 18px;
+    background: var(--sky-100);
+    border: 2px solid var(--logo-blue);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+}
+
+.kantin-speech-bubble {
+    flex: 1;
+    min-width: 0;
+    background: var(--white);
+    border: 1.5px solid var(--logo-gold);
+    border-radius: 16px;
+    padding: 12px 14px;
+}
+
+.kantin-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.kantin-chip {
+    background: var(--gold-soft);
+    color: var(--logo-blue-dark);
+    border: 1px solid var(--logo-gold);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.kantin-comment-text {
+    margin-top: 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--logo-blue-dark);
+    min-height: 1.2em;
+}
+
+.kantin-comment-text.is-ok { color: #15803d; }
+.kantin-comment-text.is-warn { color: #dc2626; }
+
+.kantin-stock-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.kantin-tray-label {
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+}
+
+.kantin-menu-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.kantin-item-btn {
+    padding: 12px 8px;
+    border-radius: 14px;
+    border: 1.5px solid var(--sky-200);
+    background: var(--white);
+    color: var(--logo-blue-dark);
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.kantin-item-btn:active { transform: scale(0.96); }
+
+.kantin-item-btn.is-cooking {
+    border-color: var(--logo-gold-dark);
+    background: var(--gold-soft);
+}
+
+.kantin-item-meta {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.kantin-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.replay-confirm-box {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--gold-soft);
+    border: 1.5px solid var(--logo-gold);
+    text-align: center;
+}
+
+.replay-confirm-text {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--logo-blue-dark);
+    margin-bottom: 10px;
+}
+
+.replay-confirm-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
 }
 
 @keyframes pulseSoft {
@@ -1353,6 +1517,24 @@ input:checked + .slider:before { transform: translateX(24px); }
         grid-template-columns: 1fr;
     }
 
+    .game-card-box {
+        padding: 20px 14px;
+    }
+
+    .game-answer-bar {
+        gap: 8px;
+    }
+
+    .game-answer-input {
+        padding: 11px 10px;
+        font-size: 1.05rem;
+    }
+
+    .game-submit-btn {
+        padding: 0 14px;
+        font-size: 0.9rem;
+    }
+
     .game-question-text {
         font-size: 1.65rem;
     }
@@ -1360,5 +1542,9 @@ input:checked + .slider:before { transform: translateX(24px); }
     .keypad-btn {
         padding: 12px 8px;
         font-size: 1.05rem;
+    }
+
+    .kantin-menu-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
