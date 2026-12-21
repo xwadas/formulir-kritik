@@ -1011,7 +1011,7 @@ body {
     animation: shakeSoft 0.45s ease;
 }
 
-/* Bantu Ibu Kantin + Animasi */
+/* Bantu Ibu Kantin + Animasi + Progress Masak */
 .kantin-customer-row {
     display: flex;
     align-items: center;
@@ -1032,9 +1032,7 @@ body {
     font-size: 1.8rem;
 }
 
-.kantin-avatar.is-entering {
-    animation: kantinPopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+.kantin-avatar.is-entering { animation: kantinPopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 .kantin-speech-bubble {
     flex: 1;
@@ -1045,9 +1043,7 @@ body {
     padding: 12px 14px;
 }
 
-.kantin-speech-bubble.is-entering {
-    animation: kantinBubbleIn 0.34s ease-out both;
-}
+.kantin-speech-bubble.is-entering { animation: kantinBubbleIn 0.34s ease-out both; }
 
 .kantin-speech-bubble.is-ok {
     border-color: #10b981;
@@ -1129,6 +1125,8 @@ body {
 }
 
 .kantin-item-btn {
+    position: relative;
+    overflow: hidden;
     padding: 12px 8px;
     border-radius: 14px;
     border: 1.5px solid var(--sky-200);
@@ -1142,6 +1140,12 @@ body {
 }
 
 .kantin-item-btn:active { transform: scale(0.95); }
+
+.kantin-item-btn.is-empty {
+    border-style: dashed;
+    border-color: var(--logo-gold-dark);
+    background: #fffbeb;
+}
 
 .kantin-item-btn.is-cooking {
     border-color: var(--logo-gold-dark);
@@ -1159,6 +1163,40 @@ body {
     font-size: 0.74rem;
     color: var(--text-muted);
     margin-top: 2px;
+}
+
+.kantin-item-badge {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    background: var(--logo-gold);
+    color: var(--logo-blue-dark);
+}
+
+.kantin-item-btn.is-cooking .kantin-item-badge {
+    background: var(--logo-blue);
+    color: var(--white);
+}
+
+.kantin-cook-track {
+    position: relative;
+    width: 100%;
+    height: 6px;
+    margin-top: 7px;
+    border-radius: 999px;
+    background: rgba(27, 107, 179, 0.14);
+    overflow: hidden;
+}
+
+.kantin-cook-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--logo-gold), var(--logo-blue));
+    transition: width 0.35s linear;
 }
 
 .kantin-actions {
