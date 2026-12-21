@@ -47,20 +47,13 @@ function parseAgendaDate(rawDateStr) {
     if (!str) return null;
 
     let match = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-    if (match) {
-        return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 0, 0, 0, 0);
-    }
+    if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 0, 0, 0, 0);
 
     match = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
-    if (match) {
-        return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]), 0, 0, 0, 0);
-    }
+    if (match) return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]), 0, 0, 0, 0);
 
     const parsed = new Date(str);
-    if (!isNaN(parsed.getTime())) {
-        return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 0, 0, 0, 0);
-    }
-
+    if (!isNaN(parsed.getTime())) return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), 0, 0, 0, 0);
     return null;
 }
 
@@ -128,15 +121,12 @@ async function loadAgendaCountdowns() {
                 : `${startShort} s.d. ${endShort}`;
 
             let statusHtml = "";
-            if (diffDays > 0) {
-                statusHtml = `<div class="mini-day-box"><span>${diffDays}</span><small>Hari Lagi</small></div>`;
-            } else if (todayMs >= entry.startMs && nowMs <= entry.endOfDayMs) {
+            if (diffDays > 0) statusHtml = `<div class="mini-day-box"><span>${diffDays}</span><small>Hari Lagi</small></div>`;
+            else if (todayMs >= entry.startMs && nowMs <= entry.endOfDayMs) {
                 statusHtml = isSameDay
                     ? `<div class="event-started-badge">🎉 Hari Ini Hari H!</div>`
                     : `<div class="event-started-badge">🔥 Sedang Berlangsung</div>`;
-            } else {
-                statusHtml = `<div class="event-started-badge">✓ Sudah Terlaksana</div>`;
-            }
+            } else statusHtml = `<div class="event-started-badge">✓ Sudah Terlaksana</div>`;
 
             container.insertAdjacentHTML('beforeend', `
                 <div class="countdown-card-item">
@@ -388,10 +378,21 @@ function pickRandom(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
 }
 
+function replayAnimation(el, className, durationMs = 450) {
+    if (!el) return;
+    el.classList.remove(className);
+    void el.offsetWidth;
+    el.classList.add(className);
+    setTimeout(() => el.classList.remove(className), durationMs);
+}
+
 // =========================================
-// 5. TAB SWITCHER & PAPAN RANGKING TERPISAH
+// 5. TAB SWITCHER & PAPAN RANGKING (CACHE INSTAN)
 // =========================================
 let activeLeaderboardMode = 'kantin';
+let leaderboardCache = [];
+let leaderboardRequestSeq = 0;
+
 const leaderboardList = document.getElementById('leaderboardList');
 const leaderboardModeLabel = document.getElementById('leaderboardModeLabel');
 
@@ -413,12 +414,54 @@ function syncMinigameHeader(mode) {
     }
 }
 
+function filterLeaderboardByMode(rows, mode) {
+    return (Array.isArray(rows) ? rows : []).filter(item => {
+        const rawName = String(item.name || '');
+        const isKantinRow = item.game === 'kantin' || /^\[kantin\]/i.test(rawName);
+        return mode === 'kantin' ? isKantinRow : !isKantinRow;
+    });
+}
+
+function renderLeaderboardRows(rows, mode) {
+    if (!leaderboardList) return;
+    const filtered = filterLeaderboardByMode(rows, mode);
+
+    if (filtered.length === 0) {
+        leaderboardList.innerHTML = `<li style="color: var(--text-muted); padding: 5px 0;">Belum ada skor tercatat untuk mode ini. Jadilah yang pertama!</li>`;
+        return;
+    }
+
+    leaderboardList.innerHTML = '';
+    filtered.slice(0, 5).forEach((item, index) => {
+        const cleanName = String(item.name || '').replace(/^\[kantin\]\s*/i, '');
+        const li = document.createElement('li');
+        li.className = 'leaderboard-row-item';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = `#${index + 1} ${cleanName}`;
+
+        const scoreSpan = document.createElement('span');
+        scoreSpan.className = 'text-blue';
+        scoreSpan.textContent = mode === 'kantin' ? `${item.score} Pesanan` : `${item.score} Soal Benar`;
+
+        li.appendChild(nameSpan);
+        li.appendChild(scoreSpan);
+        leaderboardList.appendChild(li);
+    });
+}
+
 function switchMiniGameTab(mode) {
     const isKantin = mode === 'kantin';
-    document.getElementById('kantinGameArea')?.classList.toggle('hidden', !isKantin);
-    document.getElementById('mathGameArea')?.classList.toggle('hidden', isKantin);
+    const kantinArea = document.getElementById('kantinGameArea');
+    const mathArea = document.getElementById('mathGameArea');
+
+    kantinArea?.classList.toggle('hidden', !isKantin);
+    mathArea?.classList.toggle('hidden', isKantin);
     document.getElementById('tabKantin')?.classList.toggle('active', isKantin);
     document.getElementById('tabSpeedMath')?.classList.toggle('active', !isKantin);
+
+    const activeCard = (isKantin ? kantinArea : mathArea)?.querySelector('.game-card-box');
+    replayAnimation(activeCard, 'game-card-box', 300);
 
     if (isKantin && timerInterval) {
         clearInterval(timerInterval);
@@ -435,41 +478,27 @@ async function displayLeaderboard(mode = activeLeaderboardMode) {
     activeLeaderboardMode = mode;
     if (!leaderboardList) return;
 
+    const reqId = ++leaderboardRequestSeq;
+
+    // Render instan dari cache agar tidak ada jeda/skor lama tertinggal
+    if (leaderboardCache.length > 0) {
+        renderLeaderboardRows(leaderboardCache, mode);
+    } else {
+        leaderboardList.innerHTML = `<li style="color: var(--text-muted); padding: 5px 0;">Memuat papan rangking...</li>`;
+    }
+
     try {
-        const response = await fetch(`${LEADERBOARD_SHEET_URL}?action=leaderboard`);
+        const response = await fetch(`${LEADERBOARD_SHEET_URL}?action=leaderboard&t=${Date.now()}`);
         const leaderboard = await response.json();
+        if (reqId !== leaderboardRequestSeq) return;
 
-        const filtered = (Array.isArray(leaderboard) ? leaderboard : []).filter(item => {
-            const rawName = String(item.name || '');
-            const isKantinRow = item.game === 'kantin' || /^\[kantin\]/i.test(rawName);
-            return mode === 'kantin' ? isKantinRow : !isKantinRow;
-        });
-
-        if (filtered.length === 0) {
-            leaderboardList.innerHTML = `<li style="color: var(--text-muted); padding: 5px 0;">Belum ada skor tercatat untuk mode ini. Jadilah yang pertama!</li>`;
-            return;
-        }
-
-        leaderboardList.innerHTML = '';
-        filtered.slice(0, 5).forEach((item, index) => {
-            const cleanName = String(item.name || '').replace(/^\[kantin\]\s*/i, '');
-            const li = document.createElement('li');
-            li.style.cssText = 'display: flex; justify-content: space-between; padding: 6px 10px; margin-bottom: 6px; background: var(--sky-50); border-radius: 8px; border: 1.5px solid var(--sky-200); font-weight: 600;';
-
-            const nameSpan = document.createElement('span');
-            nameSpan.textContent = `#${index + 1} ${cleanName}`;
-
-            const scoreSpan = document.createElement('span');
-            scoreSpan.className = 'text-blue';
-            scoreSpan.textContent = mode === 'kantin' ? `${item.score} Pesanan` : `${item.score} Soal Benar`;
-
-            li.appendChild(nameSpan);
-            li.appendChild(scoreSpan);
-            leaderboardList.appendChild(li);
-        });
+        leaderboardCache = Array.isArray(leaderboard) ? leaderboard : [];
+        renderLeaderboardRows(leaderboardCache, activeLeaderboardMode);
     } catch (error) {
         console.error("Gagal memuat papan rangking:", error);
-        leaderboardList.innerHTML = `<li style="color: #dc2626; padding: 5px 0;">Gagal memuat papan rangking.</li>`;
+        if (reqId === leaderboardRequestSeq && leaderboardCache.length === 0) {
+            leaderboardList.innerHTML = `<li style="color: #dc2626; padding: 5px 0;">Gagal memuat papan rangking.</li>`;
+        }
     }
 }
 
@@ -508,6 +537,7 @@ let kantinStock = {};
 let kantinCooking = {};
 let kantinCommentTimeout = null;
 let kantinServingLock = false;
+let lastPickedKantinId = null;
 
 function stopKantinLoops() {
     if (kantinTimerInterval) { clearInterval(kantinTimerInterval); kantinTimerInterval = null; }
@@ -526,15 +556,33 @@ function initKantinStock() {
 
 function setKantinCustomerComment(text, tone = '') {
     const el = document.getElementById('kantinCustomerComment');
-    if (!el) return;
-    el.textContent = text;
-    el.classList.remove('is-ok', 'is-warn');
-    if (tone) el.classList.add(tone);
+    const bubble = document.querySelector('.kantin-speech-bubble');
+    if (el) {
+        el.textContent = text;
+        el.classList.remove('is-ok', 'is-warn');
+        if (tone) el.classList.add(tone);
+    }
+    if (bubble) {
+        bubble.classList.remove('is-ok', 'is-warn');
+        if (tone) replayAnimation(bubble, tone, 420);
+    }
+}
+
+function triggerKantinTimeDelta(deltaSec) {
+    const badge = document.getElementById('kantinTimer');
+    const scoreBadge = document.querySelector('#kantinGameArea .game-score-badge');
+    if (badge) replayAnimation(badge, deltaSec > 0 ? 'time-plus' : 'time-minus', 480);
+    if (deltaSec > 0 && scoreBadge) replayAnimation(scoreBadge, 'is-bump', 340);
 }
 
 function randomizeKantinCustomer() {
-    const el = document.getElementById('kantinCustomerAvatar');
-    if (el) el.textContent = pickRandom(KANTIN_AVATARS);
+    const avatarEl = document.getElementById('kantinCustomerAvatar');
+    const bubbleEl = document.querySelector('.kantin-speech-bubble');
+    if (avatarEl) {
+        avatarEl.textContent = pickRandom(KANTIN_AVATARS);
+        replayAnimation(avatarEl, 'is-entering', 380);
+    }
+    if (bubbleEl) replayAnimation(bubbleEl, 'is-entering', 360);
 }
 
 function startKantinCookingLoop() {
@@ -569,9 +617,7 @@ function generateKantinOrder() {
     setKantinCustomerComment('');
     const count = Math.floor(Math.random() * 2) + 2;
     kantinTargetOrder = [];
-    for (let i = 0; i < count; i++) {
-        kantinTargetOrder.push(pickRandom(KANTIN_MENU).id);
-    }
+    for (let i = 0; i < count; i++) kantinTargetOrder.push(pickRandom(KANTIN_MENU).id);
     kantinTray = [];
 
     const chipsEl = document.getElementById('kantinOrderChips');
@@ -594,6 +640,7 @@ function handleKantinMenuClick(id) {
         if (kantinTray.length >= 6) return;
         kantinStock[id] -= 1;
         kantinTray.push(id);
+        lastPickedKantinId = id;
         updateKantinTraySummary();
         renderKantinMenu();
         return;
@@ -601,6 +648,7 @@ function handleKantinMenuClick(id) {
 
     if (item.prepSec > 0 && !kantinCooking[id]) {
         kantinCooking[id] = item.prepSec;
+        lastPickedKantinId = id;
         renderKantinMenu();
     }
 }
@@ -615,7 +663,7 @@ function renderKantinMenu() {
         const cookingLeft = kantinCooking[item.id];
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'kantin-item-btn' + (cookingLeft ? ' is-cooking' : '');
+        btn.className = 'kantin-item-btn' + (cookingLeft ? ' is-cooking' : '') + (lastPickedKantinId === item.id ? ' is-picked' : '');
 
         const statusText = cookingLeft
             ? `Masak ${cookingLeft}s`
@@ -627,6 +675,16 @@ function renderKantinMenu() {
         btn.onclick = () => handleKantinMenuClick(item.id);
         grid.appendChild(btn);
     });
+
+    if (lastPickedKantinId) {
+        const idToClear = lastPickedKantinId;
+        lastPickedKantinId = null;
+        setTimeout(() => {
+            grid.querySelectorAll('.is-picked').forEach(el => {
+                if (el.textContent.includes(idToClear)) el.classList.remove('is-picked');
+            });
+        }, 300);
+    }
 }
 
 function clearKantinTray() {
@@ -666,6 +724,7 @@ function serveKantinOrder() {
         kantinScore++;
         kantinTimeLeft += 2;
         setKantinCustomerComment(pickRandom(KANTIN_COMMENTS_OK), 'is-ok');
+        triggerKantinTimeDelta(2);
         if (feedback) {
             feedback.textContent = '✓ Pesanan pas! +2s';
             feedback.style.color = '#15803d';
@@ -673,6 +732,7 @@ function serveKantinOrder() {
     } else {
         kantinTimeLeft = Math.max(0, kantinTimeLeft - 2);
         setKantinCustomerComment(pickRandom(KANTIN_COMMENTS_WRONG), 'is-warn');
+        triggerKantinTimeDelta(-2);
         if (feedback) {
             feedback.textContent = '✕ Kurang tepat! -2s';
             feedback.style.color = '#dc2626';
@@ -783,6 +843,10 @@ async function saveKantinScore() {
                 body: formData.toString()
             });
         }
+        leaderboardCache.push({ game: 'kantin', name: `[Kantin] ${name}`, score: kantinScore });
+        leaderboardCache.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+        renderLeaderboardRows(leaderboardCache, 'kantin');
+
         if (input) input.value = '';
         alert("Skor kantin berhasil disimpan ke papan rangking!");
         document.getElementById('kantinOverArea')?.classList.add('hidden');
@@ -917,7 +981,10 @@ function generateMathQuestion() {
     }
 
     currentAnswerNum = Number(answer.toFixed(2));
-    if (questionArea) questionArea.textContent = questionText;
+    if (questionArea) {
+        questionArea.textContent = questionText;
+        replayAnimation(questionArea, 'is-entering', 260);
+    }
 
     if (answerInput) {
         answerInput.value = "";
@@ -955,12 +1022,15 @@ function submitMathAnswer() {
     answerInput.disabled = true;
 
     const isCorrect = Math.abs(userVal - currentAnswerNum) < 0.01;
+    const scoreBadge = document.querySelector('#mathGameArea .game-score-badge');
+
     if (isCorrect) {
         score++;
         timeLeft += 2;
         if (currentScoreEl) currentScoreEl.textContent = score;
         renderTimeLeft();
         answerInput.classList.add('is-correct');
+        if (scoreBadge) replayAnimation(scoreBadge, 'is-bump', 340);
         triggerTimeDeltaAnim(2);
     } else {
         timeLeft = Math.max(0, timeLeft - 2);
@@ -1034,6 +1104,10 @@ async function saveScore() {
                 body: formData.toString()
             });
         }
+        leaderboardCache.push({ game: 'math', name, score });
+        leaderboardCache.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+        renderLeaderboardRows(leaderboardCache, 'math');
+
         if (playerNameInput) playerNameInput.value = "";
         alert("Skor berhasil disimpan ke papan rangking!");
         gameOverArea?.classList.add('hidden');
