@@ -480,7 +480,6 @@ async function displayLeaderboard(mode = activeLeaderboardMode) {
 
     const reqId = ++leaderboardRequestSeq;
 
-    // Render instan dari cache agar tidak ada jeda/skor lama tertinggal
     if (leaderboardCache.length > 0) {
         renderLeaderboardRows(leaderboardCache, mode);
     } else {
@@ -535,6 +534,7 @@ let kantinTargetOrder = [];
 let kantinTray = [];
 let kantinStock = {};
 let kantinCooking = {};
+let kantinCookTotal = {};
 let kantinCommentTimeout = null;
 let kantinServingLock = false;
 let lastPickedKantinId = null;
@@ -544,14 +544,22 @@ function stopKantinLoops() {
     if (kantinCookInterval) { clearInterval(kantinCookInterval); kantinCookInterval = null; }
     clearTimeout(kantinCommentTimeout);
     kantinServingLock = false;
+    kantinCookTotal = {};
 }
 
 function initKantinStock() {
     kantinStock = {};
     kantinCooking = {};
+    kantinCookTotal = {};
     KANTIN_MENU.forEach(item => {
         kantinStock[item.id] = item.prepSec === 0 ? item.maxStock : 1;
     });
+}
+
+function startKantinCookingItem(id, prepSec) {
+    if (!prepSec || prepSec <= 0 || kantinCooking[id]) return;
+    kantinCooking[id] = prepSec;
+    kantinCookTotal[id] = prepSec;
 }
 
 function setKantinCustomerComment(text, tone = '') {
@@ -594,6 +602,7 @@ function startKantinCookingLoop() {
             changed = true;
             if (kantinCooking[id] <= 0) {
                 delete kantinCooking[id];
+                delete kantinCookTotal[id];
                 const cfg = KANTIN_MENU.find(m => m.id === id);
                 const cap = cfg ? cfg.maxStock : 5;
                 kantinStock[id] = Math.min(cap, (kantinStock[id] || 0) + 1);
@@ -606,7 +615,7 @@ function startKantinCookingLoop() {
 function restockAllKantin() {
     KANTIN_MENU.forEach(item => {
         if (item.prepSec > 0 && (kantinStock[item.id] || 0) < item.maxStock && !kantinCooking[item.id]) {
-            kantinCooking[item.id] = item.prepSec;
+            startKantinCookingItem(item.id, item.prepSec);
         }
     });
     renderKantinMenu();
@@ -634,22 +643,44 @@ function generateKantinOrder() {
 function handleKantinMenuClick(id) {
     if (kantinServingLock) return;
     const item = KANTIN_MENU.find(m => m.id === id);
+    const feedback = document.getElementById('kantinFeedback');
     if (!item) return;
 
     if ((kantinStock[id] || 0) > 0) {
-        if (kantinTray.length >= 6) return;
+        if (kantinTray.length >= 6) {
+            if (feedback) {
+                feedback.textContent = 'Nampan penuh (maks. 6 item). Sajikan atau kosongkan dulu.';
+                feedback.style.color = '#dc2626';
+            }
+            return;
+        }
         kantinStock[id] -= 1;
         kantinTray.push(id);
         lastPickedKantinId = id;
+        if (feedback) {
+            feedback.textContent = `+ ${item.label} masuk ke nampan.`;
+            feedback.style.color = '#15803d';
+        }
         updateKantinTraySummary();
         renderKantinMenu();
         return;
     }
 
     if (item.prepSec > 0 && !kantinCooking[id]) {
-        kantinCooking[id] = item.prepSec;
+        startKantinCookingItem(item.id, item.prepSec);
         lastPickedKantinId = id;
+        if (feedback) {
+            feedback.textContent = `Stok habis! Memulai masak ${item.label} (${item.prepSec}s) — belum masuk nampan.`;
+            feedback.style.color = '#b45309';
+        }
+        setKantinCustomerComment(`“Ditunggu ya, ${item.label} lagi dimasak (${item.prepSec}s).”`, '');
         renderKantinMenu();
+        return;
+    }
+
+    if (kantinCooking[id] && feedback) {
+        feedback.textContent = `${item.label} masih dimasak (${kantinCooking[id]}s lagi), tunggu matang dulu.`;
+        feedback.style.color = '#475569';
     }
 }
 
@@ -661,17 +692,33 @@ function renderKantinMenu() {
     KANTIN_MENU.forEach(item => {
         const stock = kantinStock[item.id] || 0;
         const cookingLeft = kantinCooking[item.id];
+        const isEmpty = stock <= 0 && !cookingLeft;
+
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'kantin-item-btn' + (cookingLeft ? ' is-cooking' : '') + (lastPickedKantinId === item.id ? ' is-picked' : '');
+        btn.className = [
+            'kantin-item-btn',
+            cookingLeft ? 'is-cooking' : '',
+            isEmpty ? 'is-empty' : '',
+            lastPickedKantinId === item.id ? 'is-picked' : ''
+        ].filter(Boolean).join(' ');
 
-        const statusText = cookingLeft
-            ? `Masak ${cookingLeft}s`
-            : stock > 0
-                ? `Stok: ${stock}`
-                : `Klik masak (${item.prepSec}s)`;
+        let statusText = `Stok: ${stock}`;
+        let badgeHtml = '';
+        let progressHtml = '';
 
-        btn.innerHTML = `${escapeHtml(item.label)}<span class="kantin-item-meta">${escapeHtml(statusText)}</span>`;
+        if (cookingLeft) {
+            const total = Math.max(1, kantinCookTotal[item.id] || item.prepSec || 1);
+            const pct = Math.max(0, Math.min(100, Math.round(((total - cookingLeft) / total) * 100)));
+            statusText = `Sisa ${cookingLeft}s · ${pct}%`;
+            badgeHtml = `<span class="kantin-item-badge">MEMASAK</span>`;
+            progressHtml = `<div class="kantin-cook-track" aria-hidden="true"><div class="kantin-cook-fill" style="width:${pct}%;"></div></div>`;
+        } else if (isEmpty) {
+            statusText = `Habis · Klik masak (${item.prepSec}s)`;
+            badgeHtml = `<span class="kantin-item-badge">STOK HABIS</span>`;
+        }
+
+        btn.innerHTML = `${escapeHtml(item.label)}<span class="kantin-item-meta">${escapeHtml(statusText)}</span>${badgeHtml}${progressHtml}`;
         btn.onclick = () => handleKantinMenuClick(item.id);
         grid.appendChild(btn);
     });
